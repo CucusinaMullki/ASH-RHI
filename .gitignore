@@ -6,8 +6,8 @@ CMakeFiles/
 CMakeCache.txt
 cmake_install.cmake
 CTestTestfile.cmake
-compile_commands.json
 install_manifest.txt
+compile_commands.json
 Makefile
 
 *.o
@@ -21,28 +21,23 @@ Makefile
 *.exe
 *.out
 *.app
-*.nix
 
 *.spv
 shaders/compiled/
-shaders/**/*.spv
 
 result
 result-*
 .direnv/
 
-.vscode/
 .idea/
+.vscode/
+.cache/
+.clangd/
 *.swp
 *.swo
 *~
-.cache/
-.clangd/
-compile_commands.json
 
-# === ОС ===
 .DS_Store
 Thumbs.db
-
 *.log
 *.tmp
