@@ -1,8 +1,11 @@
 #include "ASH/ASH.h"
-#include "vulkan/VulkanDevice.h"
 
-#define GLFW_INCLUDE_VULKAN
+#define GLFW_INCLUDE_MODE
 #include <GLFW/glfw3.h>
+
+#define GLFW_EXPOSE_NATIVE_WIN32
+#include <GLFW/glfw3native.h>
+
 #include <cstdio>
 #include <vector>
 #include <string>
@@ -71,22 +74,16 @@ int main()
     }
 
     {
-    uint32_t extCount = 0;
-    const char** exts = glfwGetRequiredInstanceExtensions(&extCount);
-    std::vector<const char*> requiredExtensions(exts, exts + extCount);
+    HWND hwnd = glfwGetWin32Window(window);
 
-    auto device = ASH::createDevice(ASH::Backend::Vulkan, /*enableValidation*/true, requiredExtensions);
+    ASH::Win32SurfaceDesc surface{};
+    surface.hwnd = hwnd;
+    surface.hinstance = reinterpret_cast<void*>(
+        GetWindowLongPtr(hwnd, GWLP_HINSTANCE)
+    );
+
+    auto device = ASH::createDevice(ASH::Backend::Vulkan, true, surface);
     std::printf("Device created.\n");
-
-    auto* vulkanDevice = static_cast<ASH::vulkan::VulkanDevice*>(device.get());
-    VkSurfaceKHR surface = VK_NULL_HANDLE;
-    VkResult surfaceResult = glfwCreateWindowSurface(vulkanDevice->getInstance(), window, nullptr, &surface);
-    if (surfaceResult != VK_SUCCESS)
-    {
-        std::fprintf(stderr, "glfwCreateWindowSurface failed: %d \n", surfaceResult);
-        return 1;
-    }
-    device->attachSurface(reinterpret_cast<void*>(surface));
 
     ASH::SwapChainDesc swapChainDesc{};
     swapChainDesc.extent = {800, 600};

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "ASH/Surface.h"
 #include <cstdint>
 #include <memory>
 #include <vector>
@@ -86,7 +87,6 @@ public:
     [[nodiscard]] virtual bool isRayTracingSupported() const { return false; }
     [[nodiscard]] virtual NativeDeviceHandles getNativeHandles() const { return {}; }
 
-    virtual void attachSurface(void* nativeSurfaceHandle) = 0;
     virtual void submit(const SubmitInfo& info) = 0;
     virtual void waitIdle() = 0;
 
@@ -94,6 +94,6 @@ protected:
     Device() = default;
 };
 
-std::unique_ptr<Device> createDevice(Backend backend, bool enableValidation, const std::vector<const char*>& requiredExtensions = {});
+std::unique_ptr<Device> createDevice(Backend backend, bool enableValidation, const SurfaceDesc& surface = {});
 
 }

@@ -3,7 +3,6 @@
 #include "ASH/Device.h"
 #include "VulkanMemoryAllocator.h"
 #include <vulkan/vulkan.h>
-#include <cstdint>
 #include <vector>
 #include <mutex>
 #include <thread>
@@ -15,7 +14,7 @@ namespace ASH::vulkan
 class VulkanDevice final : public ASH::Device
 {
 public:
-    VulkanDevice(bool enableValidation, const std::vector<const char*>& requiredExtensions = {});
+    VulkanDevice(bool enableValidation, const ASH::SurfaceDesc& surface = {});
     ~VulkanDevice() override;
 
     std::unique_ptr<ASH::Buffer> createBuffer(const ASH::BufferDesc& desc) override;
@@ -37,10 +36,6 @@ public:
     void submit(const ASH::SubmitInfo& info) override;
     void waitIdle() override;
 
-    void attachSurface(VkSurfaceKHR surface);
-
-    void attachSurface(void* nativeSurfaceHandle) override { attachSurface(reinterpret_cast<VkSurfaceKHR>(nativeSurfaceHandle)); }
-
     VkInstance getInstance() const { return m_instance; }
     VkPhysicalDevice getPhysicalDevice() const { return m_physicalDevice; }
     VkDevice getHandle() const { return m_device; }
@@ -57,6 +52,7 @@ private:
     void selectPhysicalDevice();
     void createLogicalDevice();
     void createCommandPool();
+    void createSurface(const ASH::SurfaceDesc& desc);
     void createDescriptorPool();
     void createPipelineCache();
     void savePipelineCache();

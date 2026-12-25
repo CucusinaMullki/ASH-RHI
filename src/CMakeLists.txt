@@ -13,6 +13,14 @@ else()
     add_library(rhi STATIC ${RHI_SOURCES} ${RHI_HEADERS})
 endif()
 
+if(WIN32)
+    target_compile_definitions(rhi PRIVATE
+        VK_USE_PLATFORM_WIN32_KHR
+        WIN32_LEAN_AND_MEAN
+        NOMINMAX
+    )
+endif()
+
 
 target_include_directories(rhi
     PUBLIC

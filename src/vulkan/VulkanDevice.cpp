@@ -17,6 +17,7 @@
 #include <cstring>
 #include <cstdio>
 #include <vector>
+#include <optional>
 
 namespace ASH::vulkan {
 
@@ -91,7 +92,7 @@ bool isDiscreteGpu(const VkPhysicalDeviceProperties& props)
     return props.deviceType == VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU;
 }
 
-uint32_t findGraphicsQueueFamily(VkPhysicalDevice physicalDevice)
+std::optional<uint32_t> findGraphicsQueueFamily(VkPhysicalDevice physicalDevice, VkSurfaceKHR surface)
 {
     uint32_t count = 0;
     vkGetPhysicalDeviceQueueFamilyProperties(physicalDevice, &count, nullptr);
@@ -99,15 +100,32 @@ uint32_t findGraphicsQueueFamily(VkPhysicalDevice physicalDevice)
     std::vector<VkQueueFamilyProperties> families(count);
     vkGetPhysicalDeviceQueueFamilyProperties(physicalDevice, &count, families.data());
 
+    constexpr VkQueueFlags requiredFlags = VK_QUEUE_GRAPHICS_BIT | VK_QUEUE_COMPUTE_BIT;
     for (uint32_t i = 0; i < count; ++i)
     {
-        if (families[i].queueFlags & VK_QUEUE_GRAPHICS_BIT) 
+        if (families[i].queueCount == 0)
+            continue;
+
+        if ((families[i].queueFlags & requiredFlags) != requiredFlags)
+            continue;
+
+        if (surface != VK_NULL_HANDLE)
         {
-            return i;
+            VkBool32 presentSupported = VK_FALSE;
+
+            VK_CHECK(
+                vkGetPhysicalDeviceSurfaceSupportKHR(
+                    physicalDevice, i, surface, &presentSupported),
+                    "vkGetPhysicalDeviceSurfacSupportKHR");
+
+            if (!presentSupported)
+                continue;
         }
+
+        return i;
     }
 
-    throw std::runtime_error("No queue family with schedule support found.");
+    return std::nullopt;
 }
 
 VkPipelineStageFlags toVkPipelineStage(ASH::PipelineStage stage)
@@ -123,10 +141,20 @@ VkPipelineStageFlags toVkPipelineStage(ASH::PipelineStage stage)
 
 }
 
-VulkanDevice::VulkanDevice(bool enableValidation, const std::vector<const char*>& requiredExtensions)
+VulkanDevice::VulkanDevice(bool enableValidation, const ASH::SurfaceDesc& surface)
     : validationEnabled_(enableValidation)
 {
+    std::vector<const char*> requiredExtensions = {};
+
+#ifdef _WIN32
+    if (std::holds_alternative<ASH::Win32SurfaceDesc>(surface))
+    {
+        requiredExtensions.push_back(VK_KHR_WIN32_SURFACE_EXTENSION_NAME);
+    }
+#endif
+
     createInstance(enableValidation, requiredExtensions);
+    createSurface(surface);
     selectPhysicalDevice();
     createLogicalDevice();
     m_memoryAllocator = std::make_unique<VulkanMemoryAllocator>(m_device, m_physicalDevice);
@@ -138,6 +166,31 @@ VulkanDevice::VulkanDevice(bool enableValidation, const std::vector<const char*>
     fenceInfo.sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO;
     fenceInfo.flags = VK_FENCE_CREATE_SIGNALED_BIT;
     VK_CHECK(vkCreateFence(m_device, &fenceInfo, nullptr, &m_deviceLostCheckFence), "vkCreateFence (device lost check)");
+}
+
+void VulkanDevice::createSurface(const ASH::SurfaceDesc& desc)
+{
+    if (std::holds_alternative<std::monostate>(desc))
+        return;
+
+#ifdef _WIN32
+    if (const auto* win32 = std::get_if<ASH::Win32SurfaceDesc>(&desc))
+    {
+        VkWin32SurfaceCreateInfoKHR info{};
+        info.sType = VK_STRUCTURE_TYPE_WIN32_SURFACE_CREATE_INFO_KHR;
+        info.hwnd = static_cast<HWND>(win32->hwnd);
+        info.hinstance = static_cast<HINSTANCE>(win32->hinstance);
+
+        VK_CHECK(
+            vkCreateWin32SurfaceKHR(m_instance, &info, nullptr, &m_surface),
+            "vkCreateWin32SurfaceKHR"
+        );
+
+        return;
+    }
+#endif
+
+    throw std::runtime_error("Unsupported window system");
 }
 
 bool VulkanDevice::checkRayTracingSupport() const
@@ -319,37 +372,47 @@ void VulkanDevice::createInstance(bool enableValidation, const std::vector<const
     }
 }
 
-void VulkanDevice::selectPhysicalDevice() 
-{
+void VulkanDevice::selectPhysicalDevice() {
     uint32_t deviceCount = 0;
-    vkEnumeratePhysicalDevices(m_instance, &deviceCount, nullptr);
+
+    VK_CHECK(
+        vkEnumeratePhysicalDevices(m_instance, &deviceCount, nullptr),
+        "vkEnumeratePhysicalDevices"
+    );
+
     if (deviceCount == 0)
-    {
-        throw std::runtime_error("No Vulkan-supported device found.");
-    }
+        throw std::runtime_error("No physical device found");
 
     std::vector<VkPhysicalDevice> devices(deviceCount);
-    vkEnumeratePhysicalDevices(m_instance, &deviceCount, devices.data());
+    VK_CHECK(
+        vkEnumeratePhysicalDevices(m_instance, &deviceCount, devices.data()),
+        "vlEnumeratePhysicalDevices"
+    );
 
-    VkPhysicalDevice fallback = devices[0];
     for (VkPhysicalDevice candidate : devices)
     {
+        auto queueFamily = findGraphicsQueueFamily(candidate, m_surface);
+
+        if (!queueFamily.has_value())
+            continue;
+
         VkPhysicalDeviceProperties props{};
         vkGetPhysicalDeviceProperties(candidate, &props);
 
-        if (isDiscreteGpu(props))
+        if (m_physicalDevice == VK_NULL_HANDLE || isDiscreteGpu(props))
         {
             m_physicalDevice = candidate;
-            break;
+            m_graphicsQueueFamily = queueFamily.value();
         }
+
+        if (isDiscreteGpu(props))
+            break;
     }
 
     if (m_physicalDevice == VK_NULL_HANDLE)
     {
-        m_physicalDevice = fallback;
+        throw std::runtime_error("No suitable Vulkan device found");
     }
-
-    m_graphicsQueueFamily = findGraphicsQueueFamily(m_physicalDevice);
 }
 
 void VulkanDevice::createLogicalDevice() {
@@ -363,7 +426,12 @@ void VulkanDevice::createLogicalDevice() {
 
     m_rtSupported = checkRayTracingSupport();
 
-    std::vector<const char*> deviceExtensions = { VK_KHR_SWAPCHAIN_EXTENSION_NAME };
+    std::vector<const char*> deviceExtensions;
+
+    if (m_surface != VK_NULL_HANDLE)
+    {
+        deviceExtensions.push_back(VK_KHR_SWAPCHAIN_EXTENSION_NAME);
+    }
 
     VkPhysicalDeviceBufferDeviceAddressFeatures bdaF{};
     bdaF.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_BUFFER_DEVICE_ADDRESS_FEATURES;
@@ -446,11 +514,6 @@ VkCommandPool VulkanDevice::getOrCreateCommandPool()
 
     m_commandPools[thisThread] = pool;
     return pool;
-}
-
-void VulkanDevice::attachSurface(VkSurfaceKHR surface) 
-{
-    m_surface = surface;
 }
 
 std::unique_ptr<ASH::Texture> VulkanDevice::createTexture(const ASH::TextureDesc& desc)

@@ -40,7 +40,8 @@ endforeach()
 
 add_custom_target(ash_test_shaders DEPENDS ${ASH_TEST_COMPILED_SHADERS})
 
-add_executable(ash_test main.cpp)
+add_executable(ash_test main.cpp
+        ../include/ASH/Surface.h)
 add_dependencies(ash_test ash_test_shaders)
 
 target_compile_definitions(ash_test PRIVATE "SHADER_DIR=\"${ASH_TEST_SHADER_OUTPUT_DIR}/\"")
@@ -49,5 +50,3 @@ target_link_libraries(ash_test PRIVATE
     $<LINK_LIBRARY:WHOLE_ARCHIVE,rhi>
     glfw
 )
-
-target_include_directories(ash_test PRIVATE ${CMAKE_SOURCE_DIR}/src)

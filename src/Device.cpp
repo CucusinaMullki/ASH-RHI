@@ -5,12 +5,12 @@
 namespace ASH
 {
 
-std::unique_ptr<Device> createDevice(Backend backend, bool enableValidation, const std::vector<const char*>& requiredExtensions)
+std::unique_ptr<Device> createDevice(Backend backend, bool enableValidation, const SurfaceDesc& surface)
 {
     switch (backend)
     {
     case Backend::Vulkan:
-        return std::make_unique<vulkan::VulkanDevice>(enableValidation, requiredExtensions);
+        return std::make_unique<vulkan::VulkanDevice>(enableValidation, surface);
     }
     throw std::runtime_error("Unknown backend");
 }
