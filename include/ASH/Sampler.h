@@ -27,7 +27,7 @@ public:
     Sampler(const Sampler&) = delete;
     Sampler& operator=(const Sampler&) = delete;
 
-    virtual const SamplerDesc& getDesc() const = 0;
+    [[nodiscard]] virtual const SamplerDesc& getDesc() const = 0;
 
 protected:
     Sampler() = default;

@@ -2,7 +2,6 @@
 
 #include "ASH/SwapChain.h"
 #include "VulkanTexture.h"
-#include "VulkanSemaphore.h"
 #include <vulkan/vulkan.h>
 #include <memory>
 #include <vector>
@@ -20,10 +19,10 @@ public:
     bool acquireNextImage(uint32_t& outImageIndex, ASH::Semaphore* signalSemaphore) override;
 
     ASH::Texture* getImage(uint32_t index) override;
-    uint32_t getImageCount() const override { return static_cast<uint32_t>(m_images.size()); }
-    ASH::Extent2D getExtent() const override { return m_extent; }
+    [[nodiscard]] uint32_t getImageCount() const override { return static_cast<uint32_t>(m_images.size()); }
+    [[nodiscard]] ASH::Extent2D getExtent() const override { return m_extent; }
 
-    void present(uint32_t imageIndex, ASH::Semaphore* waitSemaphore) override;
+    [[nodiscard]] bool present(uint32_t imageIndex, ASH::Semaphore* waitSemaphore) override;
     void resize(ASH::Extent2D newExtent) override;
 
 private:

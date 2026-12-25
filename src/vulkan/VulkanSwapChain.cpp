@@ -3,6 +3,8 @@
 #include "VulkanResult.h"
 #include <cstdint>
 
+#include "VulkanSemaphore.h"
+
 namespace ASH::vulkan
 {
 
@@ -98,7 +100,7 @@ void VulkanSwapChain::destroySwapchainObjects()
 
 bool VulkanSwapChain::acquireNextImage(uint32_t& outImageIndex, ASH::Semaphore* signalSemaphore)
 {
-    auto* vulkanSemaphore = static_cast<VulkanSemaphore*>(signalSemaphore);
+    auto* vulkanSemaphore = dynamic_cast<VulkanSemaphore*>(signalSemaphore);
     VkSemaphore semaphoreHandle = vulkanSemaphore->getHandle();
 
     VkResult result = vkAcquireNextImageKHR(m_device, m_swapchain, UINT64_MAX,
@@ -122,9 +124,12 @@ ASH::Texture* VulkanSwapChain::getImage(uint32_t index)
     return m_images[index].get();
 }
 
-void VulkanSwapChain::present(uint32_t imageIndex, ASH::Semaphore* waitSemaphore)
-{
-    auto* vulkanSemaphore = static_cast<VulkanSemaphore*>(waitSemaphore);
+bool VulkanSwapChain::present(uint32_t imageIndex, ASH::Semaphore* waitSemaphore) {
+    auto* vulkanSemaphore = dynamic_cast<VulkanSemaphore*>(waitSemaphore);
+
+    if (vulkanSemaphore == nullptr)
+        throw std::invalid_argument("Invalid Vulkan semaphore");
+
     VkSemaphore semaphoreHandle = vulkanSemaphore->getHandle();
 
     VkPresentInfoKHR presentInfo{};
@@ -135,7 +140,17 @@ void VulkanSwapChain::present(uint32_t imageIndex, ASH::Semaphore* waitSemaphore
     presentInfo.pSwapchains = &m_swapchain;
     presentInfo.pImageIndices = &imageIndex;
 
-    vkQueuePresentKHR(m_presentQueue, &presentInfo);
+    const VkResult result = vkQueuePresentKHR(m_presentQueue, &presentInfo);
+
+    if (result == VK_ERROR_OUT_OF_DATE_KHR ||
+        result == VK_SUBOPTIMAL_KHR)
+    {
+        return false;
+    }
+
+    VK_CHECK(result, "vkQueuePresentKHR");
+
+    return true;
 }
 
 void VulkanSwapChain::resize(ASH::Extent2D newExtent)

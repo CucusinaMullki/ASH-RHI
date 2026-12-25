@@ -189,10 +189,13 @@ void VulkanDevice::createPipelineCache()
     std::ifstream file("pipeline_cache.bin", std::ios::binary | std::ios::ate);
     if (file.is_open())
     {
-        size_t size = (size_t)file.tellg();
-        file.seekg(0);
-        cacheData.resize(size);
-        file.read(cacheData.data(), size);
+        const std::streamsize size = file.tellg();
+        if (size > 0)
+        {
+            file.seekg(0);
+            cacheData.resize(size);
+            file.read(cacheData.data(), size);
+        }
     }
 
     VkPipelineCacheCreateInfo cacheInfo{};
@@ -489,7 +492,7 @@ std::unique_ptr<ASH::Buffer> VulkanDevice::createBuffer(const ASH::BufferDesc& d
 
 void VulkanDevice::submit(const ASH::SubmitInfo& info) 
 {
-    auto* vulkanCmd = static_cast<VulkanCommandBuffer*>(info.commandBuffer);
+    auto* vulkanCmd = dynamic_cast<VulkanCommandBuffer*>(info.commandBuffer);
     VkCommandBuffer cmdHandle = vulkanCmd->getHandle();
 
     VkSubmitInfo submitInfo{};
@@ -497,12 +500,14 @@ void VulkanDevice::submit(const ASH::SubmitInfo& info)
     submitInfo.commandBufferCount = 1;
     submitInfo.pCommandBuffers = &cmdHandle;
 
-    VkSemaphore waitSem = VK_NULL_HANDLE;
-    VkPipelineStageFlags waitStageFlags = 0;
+    VkSemaphore waitSem;
+    VkPipelineStageFlags waitStageFlags;
     if (info.waitSemaphore != nullptr)
     {
-        waitSem = static_cast<VulkanSemaphore*>(info.waitSemaphore)->getHandle();
+        auto* vkSem = static_cast<VulkanSemaphore*>(info.waitSemaphore);
+        waitSem = vkSem->getHandle();
         waitStageFlags = toVkPipelineStage(info.waitStage);
+
         submitInfo.waitSemaphoreCount = 1;
         submitInfo.pWaitSemaphores = &waitSem;
         submitInfo.pWaitDstStageMask = &waitStageFlags;
@@ -511,7 +516,7 @@ void VulkanDevice::submit(const ASH::SubmitInfo& info)
     VkSemaphore signalSem = VK_NULL_HANDLE;
     if (info.signalSemaphore != nullptr)
     {
-        signalSem = static_cast<VulkanSemaphore*>(info.signalSemaphore)->getHandle();
+        signalSem = dynamic_cast<VulkanSemaphore*>(info.signalSemaphore)->getHandle();
         submitInfo.signalSemaphoreCount = 1;
         submitInfo.pSignalSemaphores = &signalSem;
     }
@@ -519,7 +524,7 @@ void VulkanDevice::submit(const ASH::SubmitInfo& info)
     VkFence fenceHandle = VK_NULL_HANDLE;
     if (info.signalFence != nullptr)
     {
-        fenceHandle = static_cast<VulkanFence*>(info.signalFence)->getHandle();
+        fenceHandle = dynamic_cast<VulkanFence*>(info.signalFence)->getHandle();
     }
 
     VK_CHECK(vkQueueSubmit(m_graphicsQueue, 1, &submitInfo, fenceHandle), "vkQueueSubmit");
@@ -542,7 +547,7 @@ std::unique_ptr<ASH::DescriptorSetLayout> VulkanDevice::createDescriptorSetLayou
 
 std::unique_ptr<ASH::DescriptorSet> VulkanDevice::createDescriptorSet(ASH::DescriptorSetLayout* layout)
 {
-    auto* vulkanLayout = static_cast<VulkanDescriptorSetLayout*>(layout);
+    auto* vulkanLayout = dynamic_cast<VulkanDescriptorSetLayout*>(layout);
     return std::make_unique<VulkanDescriptorSet>(m_device, m_descriptorPool, vulkanLayout->getHandle());
 }
 

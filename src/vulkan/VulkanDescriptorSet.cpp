@@ -4,6 +4,7 @@
 #include "VulkanSampler.h"
 #include "VulkanResult.h"
 #include <vector>
+#include <stdexcept>
 
 namespace ASH::vulkan {
 
@@ -81,21 +82,37 @@ void VulkanDescriptorSet::update(const ASH::DescriptorWrite* writes, uint32_t wr
 
         if (write.imageInfo != nullptr)
         {
-            auto* vulkanTexture = static_cast<VulkanTexture*>(write.imageInfo->texture);
-        
             VkDescriptorImageInfo imageInfo{};
-            imageInfo.imageLayout = (write.type == ASH::DescriptorType::StorageImage)
-                ? VK_IMAGE_LAYOUT_GENERAL
-                : VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
-            
-            if (write.imageInfo->useSpecificMipLayer)
-                imageInfo.imageView = static_cast<VkImageView>(vulkanTexture->getFaceView(write.imageInfo->arrayLayer, write.imageInfo->mipLevel));
-            else
-                imageInfo.imageView = vulkanTexture->getImageView();
 
-            if (write.imageInfo->sampler != nullptr)
+            if (write.type != ASH::DescriptorType::Sampler)
+            {
+                auto* vulkanTexture = static_cast<VulkanTexture*>(write.imageInfo->texture);
+
+                if (vulkanTexture == nullptr)
+                    throw std::invalid_argument("Texture is null");
+
+                imageInfo.imageLayout =
+                    (write.type == ASH::DescriptorType::StorageImage)
+                    ? VK_IMAGE_LAYOUT_GENERAL
+                    : VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+
+                if (write.imageInfo->useSpecificMipLayer)
+                {
+                    imageInfo.imageView = static_cast<VkImageView>(vulkanTexture->getFaceView(write.imageInfo->arrayLayer, write.imageInfo->mipLevel));
+                }
+                else
+                {
+                    imageInfo.imageView = vulkanTexture->getImageView();
+                }
+            }
+
+            if (write.type == ASH::DescriptorType::Sampler || write.type == ASH::DescriptorType::CombinedImageSampler)
             {
                 auto* vulkanSampler = static_cast<VulkanSampler*>(write.imageInfo->sampler);
+
+                if (vulkanSampler == nullptr)
+                    throw std::invalid_argument("Sampler is null");
+
                 imageInfo.sampler = vulkanSampler->getHandle();
             }
 

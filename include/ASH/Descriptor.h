@@ -1,7 +1,6 @@
 #pragma once
 
 #include "ASH/Types.h"
-#include <cstddef>
 #include <cstdint>
 #include <vector>
 
@@ -47,7 +46,7 @@ public:
     DescriptorSetLayout(const DescriptorSetLayout&) = delete;
     DescriptorSetLayout& operator=(const DescriptorSetLayout&) = delete;
 
-    virtual const DescriptorSetLayoutDesc& getDesc() const = 0;
+    [[nodiscard]] virtual const DescriptorSetLayoutDesc& getDesc() const = 0;
 
 protected:
     DescriptorSetLayout() = default;

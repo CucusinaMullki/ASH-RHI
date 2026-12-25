@@ -317,7 +317,7 @@ namespace
             case ASH::ResourceState::Undefined:             return VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT;
             case ASH::ResourceState::ColorAttachment:        return VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
             case ASH::ResourceState::DepthStencilAttachment: return VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT;
-            case ASH::ResourceState::ShaderReadOnly:         return VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT;
+            case ASH::ResourceState::ShaderReadOnly:         return VK_PIPELINE_STAGE_ALL_GRAPHICS_BIT | VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT;
             case ASH::ResourceState::TransferSrc:            return VK_PIPELINE_STAGE_TRANSFER_BIT;
             case ASH::ResourceState::TransferDst:            return VK_PIPELINE_STAGE_TRANSFER_BIT;
             case ASH::ResourceState::Present:                return VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT;

@@ -30,7 +30,7 @@ public:
     Framebuffer(const Framebuffer&) = delete;
     Framebuffer& operator=(const Framebuffer&) = delete;
 
-    virtual Extent2D getExtent() const = 0;
+    [[nodiscard]] virtual Extent2D getExtent() const = 0;
 
 protected:
     Framebuffer() = default;

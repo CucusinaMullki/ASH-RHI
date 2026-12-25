@@ -83,8 +83,8 @@ public:
     virtual std::unique_ptr<Semaphore> createSemaphore() = 0;
     virtual std::unique_ptr<Fence> createFence(bool initiallySignaled) = 0;
 
-    virtual bool isRayTracingSupported() const { return false; }
-    virtual NativeDeviceHandles getNativeHandles() const { return {}; }
+    [[nodiscard]] virtual bool isRayTracingSupported() const { return false; }
+    [[nodiscard]] virtual NativeDeviceHandles getNativeHandles() const { return {}; }
 
     virtual void attachSurface(void* nativeSurfaceHandle) = 0;
     virtual void submit(const SubmitInfo& info) = 0;

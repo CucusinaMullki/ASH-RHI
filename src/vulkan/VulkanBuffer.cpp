@@ -54,7 +54,7 @@ VulkanBuffer::VulkanBuffer(VkDevice device, VulkanMemoryAllocator* allocator, co
     VkMemoryRequirements memRequirements{};
     vkGetBufferMemoryRequirements(m_device, m_buffer, &memRequirements);
 
-    m_allocation = m_allocator->allocate(memRequirements, toMemoryProperties(desc.memory));
+    m_allocation = m_allocator->allocate(memRequirements, toMemoryProperties(desc.memory), AllocationType::Linear);
 
     VK_CHECK(vkBindBufferMemory(m_device, m_buffer, m_allocation.memory, m_allocation.offset), "vkBindBufferMemory");
 }

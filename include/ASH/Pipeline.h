@@ -1,10 +1,7 @@
 #pragma once
 
 #include "ASH/Types.h"
-#include <cstddef>
 #include <vector>
-
-class DescriptorSetLayout;
 
 namespace ASH
 {
@@ -134,7 +131,7 @@ public:
     Pipeline(const Pipeline&) = delete;
     Pipeline& operator=(const Pipeline&) = delete;
 
-    virtual PipelineType getType() const = 0;
+    [[nodiscard]] virtual PipelineType getType() const = 0;
 
 protected:
     Pipeline() = default;

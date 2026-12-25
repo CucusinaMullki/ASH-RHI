@@ -9,9 +9,9 @@ namespace ASH::vulkan
 {
     inline void vkCheck(VkResult result, const char* what)
     {
-        if (result != VK_SUCCESS) 
+        if (result == VK_ERROR_DEVICE_LOST)
         {
-            throw std::runtime_error(std::string("Vulkan error [") + std::to_string(result) + "]: " + what);
+            throw ASH::DeviceLostException(std::string("Vulkan device lost during: ") + what);
         }
 
         if (result == VK_ERROR_DEVICE_LOST)

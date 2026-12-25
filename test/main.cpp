@@ -279,7 +279,7 @@ int main()
         uint32_t imageIndex = 0;
         if (!swapChain->acquireNextImage(imageIndex, imageAvailableSemaphores[currentFrame].get()))
         {
-            continue;
+            break;
         }
 
         inFlightFences[currentFrame]->reset();
@@ -325,7 +325,10 @@ int main()
 
         device->submit(submitInfo);
 
-        swapChain->present(imageIndex, renderFinishedSemaphores[imageIndex].get());
+        if (!swapChain->present(imageIndex, renderFinishedSemaphores[imageIndex].get()))
+        {
+            break;
+        }
 
         currentFrame = (currentFrame + 1) % kMaxFramesInFlight;
     }

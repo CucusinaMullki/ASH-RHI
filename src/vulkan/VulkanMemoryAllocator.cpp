@@ -28,12 +28,14 @@ VulkanMemoryAllocator::~VulkanMemoryAllocator()
 }
 
 VulkanMemoryAllocator::Block& VulkanMemoryAllocator::findOrCreateBlock(
-    uint32_t memoryTypeIndex, VkDeviceSize requiredSize, VkMemoryPropertyFlags properties)
+    uint32_t memoryTypeIndex, VkDeviceSize requiredSize, VkMemoryPropertyFlags properties, AllocationType type)
 {
     for (Block& block : m_blocks)
     {
-        if (block.memory == VK_NULL_HANDLE) continue;
-        if (block.memoryTypeIndex == memoryTypeIndex && (block.size - block.cursor) >= requiredSize)
+        if (block.memory == VK_NULL_HANDLE)
+            continue;
+
+        if (block.memoryTypeIndex == memoryTypeIndex && block.type == type && (block.size - block.cursor) >= requiredSize)
         {
             return block;
         }
@@ -59,6 +61,7 @@ VulkanMemoryAllocator::Block& VulkanMemoryAllocator::findOrCreateBlock(
     newBlock.size = blockSize;
     newBlock.cursor = 0;
     newBlock.memoryTypeIndex = memoryTypeIndex;
+    newBlock.type = type;
     newBlock.liveAllocationCount = 0;
 
     if (properties & VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT)
@@ -70,11 +73,11 @@ VulkanMemoryAllocator::Block& VulkanMemoryAllocator::findOrCreateBlock(
     return m_blocks.back();
 }
 
-MemoryAllocation VulkanMemoryAllocator::allocate(const VkMemoryRequirements& requirements, VkMemoryPropertyFlags properties)
+MemoryAllocation VulkanMemoryAllocator::allocate(const VkMemoryRequirements& requirements, VkMemoryPropertyFlags properties, AllocationType type)
 {
     uint32_t memoryTypeIndex = findMemoryType(m_physicalDevice, requirements.memoryTypeBits, properties);
 
-    Block& block = findOrCreateBlock(memoryTypeIndex, requirements.size, properties);
+    Block& block = findOrCreateBlock(memoryTypeIndex, requirements.size, properties, type);
 
     VkDeviceSize alignedOffset = (block.cursor + requirements.alignment - 1) & ~(requirements.alignment - 1);
 

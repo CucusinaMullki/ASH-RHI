@@ -1,7 +1,6 @@
 #pragma once
 
 #include "ASH/Types.h"
-#include <cstddef>
 #include <cstdint>
 
 namespace ASH
@@ -102,7 +101,7 @@ public:
 
     virtual void barrier(const TextureBarrier* textureBarriers, uint32_t textureBarrierCount, const BufferBarrier* bufferBarriers, uint32_t bufferBarrierCount) = 0;
 
-    virtual void* getNativeHandle() const = 0; 
+    [[nodiscard]] virtual void* getNativeHandle() const = 0;
 
 protected:
     CommandBuffer() = default;

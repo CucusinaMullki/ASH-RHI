@@ -31,7 +31,7 @@ public:
     RenderPass(const RenderPass&) = delete;
     RenderPass& operator=(const RenderPass&) = delete;
     
-    virtual const RenderPassDesc& getDesc() const = 0;
+    [[nodiscard]] virtual const RenderPassDesc& getDesc() const = 0;
 
 protected:
     RenderPass() = default;

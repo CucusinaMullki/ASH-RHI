@@ -32,7 +32,7 @@ VulkanTexture::VulkanTexture(VkDevice device, VulkanMemoryAllocator* allocator, 
     VkMemoryRequirements memRequirements{};
     vkGetImageMemoryRequirements(m_device, m_image, &memRequirements);
 
-    m_allocation = m_allocator->allocate(memRequirements, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
+    m_allocation = m_allocator->allocate(memRequirements, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT, AllocationType::Optimal);
 
     VK_CHECK(vkBindImageMemory(m_device, m_image, m_allocation.memory, m_allocation.offset), "vkBindImageMemory");
 

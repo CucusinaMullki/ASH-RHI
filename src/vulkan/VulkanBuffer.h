@@ -13,16 +13,16 @@ public:
     VulkanBuffer(VkDevice device, VulkanMemoryAllocator* allocator, const ASH::BufferDesc& desc);
     ~VulkanBuffer() override;
 
-    size_t getSize() const override { return m_desc.size; }
-    ASH::BufferUsage getUsage() const override { return m_desc.usage; }
+    [[nodiscard]] size_t getSize() const override { return m_desc.size; }
+    [[nodiscard]] ASH::BufferUsage getUsage() const override { return m_desc.usage; }
 
-    uint64_t getDeviceAddress() const override;
-    void* getNativeHandle() const override { return reinterpret_cast<void*>(m_buffer); }
+    [[nodiscard]] uint64_t getDeviceAddress() const override;
+    [[nodiscard]] void* getNativeHandle() const override { return reinterpret_cast<void*>(m_buffer); }
 
     void* map() override;
     void unmap() override;
 
-    VkBuffer getHandle() const { return m_buffer; }
+    [[nodiscard]] VkBuffer getHandle() const { return m_buffer; }
 
 private:
     VkDevice m_device = VK_NULL_HANDLE;
