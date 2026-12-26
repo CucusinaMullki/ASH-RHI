@@ -4,6 +4,7 @@
 #include "VulkanResult.h"
 #include "VulkanDescriptorSetLayout.h"
 #include <vector>
+#include <cstring>
 
 namespace ASH::vulkan
 {
@@ -13,13 +14,28 @@ namespace
 
 VkShaderModule createShaderModule(VkDevice device, const ASH::ShaderStageDesc& stage)
 {
+    const auto& bytecode = stage.bytecode;
+
+    if (bytecode.format != ASH::ShaderBytecodeFormat::SPIRV)
+        throw std::invalid_argument("Vulkan requires SPIR-V bytecode");
+
+    if (!bytecode.data || bytecode.size == 0 || bytecode.size % sizeof(uint32_t) != 0)
+    {
+        throw std::invalid_argument("Invalid SPIR-V bytecode");
+    }
+
+    std::vector<uint32_t> spirv(bytecode.size / sizeof(uint32_t));
+    std::memcpy(spirv.data(), bytecode.data, bytecode.size);
+
     VkShaderModuleCreateInfo createInfo{};
     createInfo.sType = VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO;
-    createInfo.codeSize = stage.spirvSize;
-    createInfo.pCode = stage.spirvCode;
+    createInfo.codeSize = bytecode.size;
+    createInfo.pCode = spirv.data();
 
     VkShaderModule module = VK_NULL_HANDLE;
+
     VK_CHECK(vkCreateShaderModule(device, &createInfo, nullptr, &module), "vkCreateShaderModule");
+
     return module;
 }
 

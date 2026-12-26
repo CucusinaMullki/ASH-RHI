@@ -2,6 +2,7 @@
 
 #include "ASH/Types.h"
 #include <vector>
+#include <cstddef>
 
 namespace ASH
 {
@@ -13,11 +14,24 @@ class DescriptorSetLayout;
 // Shader module
 //--------------
 
+enum class ShaderBytecodeFormat : uint8_t
+{
+    Unknown,
+    SPIRV,
+    DXIL
+};
+
+struct ShaderBytecode
+{
+    ShaderBytecodeFormat format = ShaderBytecodeFormat::Unknown;
+    const void* data = nullptr;
+    std::size_t size = 0;
+};
+
 struct ShaderStageDesc
 {
     ShaderStage stage = ShaderStage::None;
-    const uint32_t* spirvCode = nullptr;
-    size_t spirvSize  = 0;
+    ShaderBytecode bytecode{};
     const char* entryPoint = "main";
 };
 

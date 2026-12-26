@@ -196,14 +196,12 @@ int main()
 
     ASH::ShaderStageDesc vertStage{};
     vertStage.stage = ASH::ShaderStage::Vertex;
-    vertStage.spirvCode = vertCode.data();
-    vertStage.spirvSize = vertCode.size() * sizeof(uint32_t);
+    vertStage.bytecode = { ASH::ShaderBytecodeFormat::SPIRV, vertCode.data(), vertCode.size() * sizeof(uint32_t) };
     vertStage.entryPoint = "main";
 
     ASH::ShaderStageDesc fragStage{};
     fragStage.stage = ASH::ShaderStage::Fragment;
-    fragStage.spirvCode = fragCode.data();
-    fragStage.spirvSize = fragCode.size() * sizeof(uint32_t);
+    fragStage.bytecode = {ASH::ShaderBytecodeFormat::SPIRV, fragCode.data(), fragCode.size() * sizeof(uint32_t) };
     fragStage.entryPoint = "main";
 
     ASH::GraphicsPipelineDesc pipelineDesc{};
