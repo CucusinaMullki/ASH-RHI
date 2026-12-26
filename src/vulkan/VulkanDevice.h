@@ -74,6 +74,8 @@ private:
     std::unordered_map<std::thread::id, VkCommandPool> m_commandPools;
 
     std::unique_ptr<VulkanMemoryAllocator> m_memoryAllocator;
+
+    static std::vector<const char*> getRequiredSurfaceExtensions(const ASH::SurfaceDesc& desc);
     
     bool validationEnabled_ = false;
     bool m_rtSupported = false;

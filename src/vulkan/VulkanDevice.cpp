@@ -144,16 +144,7 @@ VkPipelineStageFlags toVkPipelineStage(ASH::PipelineStage stage)
 VulkanDevice::VulkanDevice(bool enableValidation, const ASH::SurfaceDesc& surface)
     : validationEnabled_(enableValidation)
 {
-    std::vector<const char*> requiredExtensions = {};
-
-#ifdef _WIN32
-    if (std::holds_alternative<ASH::Win32SurfaceDesc>(surface))
-    {
-        requiredExtensions.push_back(VK_KHR_WIN32_SURFACE_EXTENSION_NAME);
-    }
-#endif
-
-    createInstance(enableValidation, requiredExtensions);
+    createInstance(enableValidation, getRequiredSurfaceExtensions(surface));
     createSurface(surface);
     selectPhysicalDevice();
     createLogicalDevice();
@@ -166,31 +157,6 @@ VulkanDevice::VulkanDevice(bool enableValidation, const ASH::SurfaceDesc& surfac
     fenceInfo.sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO;
     fenceInfo.flags = VK_FENCE_CREATE_SIGNALED_BIT;
     VK_CHECK(vkCreateFence(m_device, &fenceInfo, nullptr, &m_deviceLostCheckFence), "vkCreateFence (device lost check)");
-}
-
-void VulkanDevice::createSurface(const ASH::SurfaceDesc& desc)
-{
-    if (std::holds_alternative<std::monostate>(desc))
-        return;
-
-#ifdef _WIN32
-    if (const auto* win32 = std::get_if<ASH::Win32SurfaceDesc>(&desc))
-    {
-        VkWin32SurfaceCreateInfoKHR info{};
-        info.sType = VK_STRUCTURE_TYPE_WIN32_SURFACE_CREATE_INFO_KHR;
-        info.hwnd = static_cast<HWND>(win32->hwnd);
-        info.hinstance = static_cast<HINSTANCE>(win32->hinstance);
-
-        VK_CHECK(
-            vkCreateWin32SurfaceKHR(m_instance, &info, nullptr, &m_surface),
-            "vkCreateWin32SurfaceKHR"
-        );
-
-        return;
-    }
-#endif
-
-    throw std::runtime_error("Unsupported window system");
 }
 
 bool VulkanDevice::checkRayTracingSupport() const

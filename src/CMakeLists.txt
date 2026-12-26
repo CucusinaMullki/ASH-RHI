@@ -10,7 +10,8 @@ file(GLOB_RECURSE RHI_HEADERS CONFIGURE_DEPENDS
 if(RHI_BUILD_SHARED)
     add_library(rhi SHARED ${RHI_SOURCES} ${RHI_HEADERS})
 else()
-    add_library(rhi STATIC ${RHI_SOURCES} ${RHI_HEADERS})
+    add_library(rhi STATIC ${RHI_SOURCES} ${RHI_HEADERS}
+            vulkan/VulkanSurface.cpp)
 endif()
 
 if(WIN32)
@@ -39,6 +40,27 @@ if(RHI_ENABLE_VALIDATION)
 endif()
 
 include(GNUInstallDirs)
+
+if (CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    find_package(X11 QUIET)
+
+    if (X11_FOUND)
+        set_property(
+                SOURCE vulkan/VulkanSurface.cpp
+                APPEND PROPERTY COMPILE_DEFINITIONS
+                VK_USE_PLATFORM_XLIB_KHR
+        )
+
+        target_include_directories(rhi PRIVATE ${X11_INCLUDE_DIR})
+    endif()
+
+    set_property(
+            SOURCE vulkan/VulkanSurface.cpp
+            APPEND PROPERTY COMPILE_DEFINITIONS
+            VK_USE_PLATFORM_WAYLAND_KHR
+    )
+
+endif()
 
 install(TARGETS rhi
     EXPORT AshTargets
